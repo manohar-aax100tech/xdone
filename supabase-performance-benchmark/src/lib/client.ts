@@ -1,0 +1,2 @@
+import type { Envelope } from './types';
+export async function api<T>(path:string,init:RequestInit={}){const start=performance.now();const response=await fetch(path,{...init,cache:'no-store',headers:{'Content-Type':'application/json',...init.headers}});const raw=await response.text();const bytes=new TextEncoder().encode(raw).length;const value=JSON.parse(raw) as Envelope<T>;return {value,response,clientMs:performance.now()-start,bytes};}
