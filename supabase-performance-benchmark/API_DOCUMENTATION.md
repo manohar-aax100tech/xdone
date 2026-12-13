@@ -23,4 +23,4 @@ Benchmark action bodies:
 
 Operations: `read_one`, `read_10`, `read_100`, `read_1000`, `filtered`, `sorted`, `search`, `count`, `insert_one`, `update_one`, `delete_one`, `bulk_10`, `bulk_100`, `bulk_1000`.
 
-Validation errors return 400, missing tasks 404, remote or cross-origin access 403, oversized bodies 413, unconfigured database 503, and unexpected errors 500. Browser and CLI requests to the local server need no token. Cross-origin browser requests are rejected by the `Origin` check.
+Validation errors return 400, missing tasks 404, unauthenticated protected requests 401 with a `WWW-Authenticate` challenge, disallowed remote or cross-origin access 403, oversized bodies 413, unconfigured database or credentials 503, and unexpected errors 500. Local browser and CLI requests need no login. With `BENCHMARK_PUBLIC_ENABLED=true`, all remote page and API requests require HTTP Basic credentials from `BENCHMARK_ACCESS_USER` and `BENCHMARK_ACCESS_PASSWORD`. Cross-origin browser requests are rejected by the `Origin` check.

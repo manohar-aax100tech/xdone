@@ -7,7 +7,11 @@ const flag=(name,fallback)=>{const i=args.indexOf(`--${name}`);return i>=0?args[
 const has=name=>args.includes(`--${name}`);
 const base=flag('base-url',process.env.BENCHMARK_API_BASE_URL||'http://localhost:3000');
 const url=new URL(base);
-if(!['localhost','127.0.0.1','::1'].includes(url.hostname)||url.protocol!=='http:')throw Error('CLI is local-only');
+const local=['localhost','127.0.0.1','::1'].includes(url.hostname);
+if(local&&url.protocol!=='http:')throw Error('Local CLI URL must use HTTP');
+if(!local&&(url.protocol!=='https:'||process.env.BENCHMARK_PUBLIC_ENABLED!=='true'))throw Error('Remote CLI requires HTTPS and BENCHMARK_PUBLIC_ENABLED=true');
+const user=process.env.BENCHMARK_ACCESS_USER,password=process.env.BENCHMARK_ACCESS_PASSWORD;
+if(process.env.BENCHMARK_PUBLIC_ENABLED==='true'&&(!user||!password||password.length<32))throw Error('Configure BENCHMARK_ACCESS_USER and a password of at least 32 characters');
 const count=Number(flag('requests','10')),concurrency=Number(flag('concurrency',command==='concurrent'?'10':'1')),dataset=Number(flag('dataset','100')),timeout=Number(flag('timeout','15000')),warmups=Number(flag('warmups','3'));
 const read=['read_one','read_10','read_100','read_1000','filtered','sorted','search','count'];
 const write=['insert_one','update_one','delete_one','bulk_10','bulk_100','bulk_1000'];
@@ -16,7 +20,7 @@ if(!Number.isInteger(count)||count<1||count>5000||!Number.isInteger(concurrency)
 if(dataset===1000000&&(!has('confirm-million')||process.env.BENCHMARK_ALLOW_LARGE!=='true'))throw Error('One million records requires --confirm-million and BENCHMARK_ALLOW_LARGE=true');
 if((dataset>=10000||count>=500||concurrency>=25||operations.includes('bulk_1000'))&&!has('confirm-heavy')&&!['seed','cleanup'].includes(command))throw Error('Heavy test requires --confirm-heavy');
 if(operations.some(x=>![...read,...write].includes(x)))throw Error('Unknown operation');
-async function request(payload){const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),timeout),start=performance.now();try{const response=await fetch(new URL('/api/benchmark',url),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:ctrl.signal,cache:'no-store'});const raw=await response.text(),value=JSON.parse(raw);return {ok:response.ok&&!value.error,clientMs:performance.now()-start,timing:value.timing,bytes:Buffer.byteLength(raw),error:value.error?.message,timeout:false,data:value.data}}catch(e){return {ok:false,clientMs:performance.now()-start,timing:null,bytes:0,error:String(e),timeout:ctrl.signal.aborted}}finally{clearTimeout(timer)}}
+async function request(payload){const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),timeout),start=performance.now();try{const response=await fetch(new URL('/api/benchmark',url),{method:'POST',headers:{'Content-Type':'application/json',...(user&&password?{Authorization:`Basic ${Buffer.from(`${user}:${password}`).toString('base64')}`}:{})},body:JSON.stringify(payload),signal:ctrl.signal,cache:'no-store'});const raw=await response.text(),value=JSON.parse(raw);return {ok:response.ok&&!value.error,clientMs:performance.now()-start,timing:value.timing,bytes:Buffer.byteLength(raw),error:value.error?.message,timeout:false,data:value.data}}catch(e){return {ok:false,clientMs:performance.now()-start,timing:null,bytes:0,error:String(e),timeout:ctrl.signal.aborted}}finally{clearTimeout(timer)}}
 async function post(payload){const r=await request(payload);if(!r.ok)throw Error(r.error||'Request failed');return r.data}
 const pct=(s,p)=>{const i=(s.length-1)*p,lo=Math.floor(i),hi=Math.ceil(i);return s[lo]+(s[hi]-s[lo])*(i-lo)};
 function stats(values){if(!values.length)return null;const s=[...values].sort((a,b)=>a-b),avg=values.reduce((a,b)=>a+b,0)/s.length;return {min:s[0],avg,max:s.at(-1),p50:pct(s,.5),p90:pct(s,.9),p95:pct(s,.95),p99:pct(s,.99),stddev:Math.sqrt(values.reduce((a,b)=>a+(b-avg)**2,0)/s.length)}}

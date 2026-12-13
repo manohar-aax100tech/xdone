@@ -12,7 +12,13 @@ A standalone local Next.js App Router application for measuring real Supabase RE
 
 For the CLI migration workflow, install the Supabase CLI as a dev dependency and run `npx supabase init`, `npx supabase login`, `npx supabase link YOUR_TEST_PROJECT_REF`, `npx supabase db push --remote --dry-run`, then `npx supabase db push --remote` from this folder. Inspect the target and migration list before confirming the push. Use `npx supabase migration list --remote` to verify the migration history. Do not run the SQL manually as well as pushing the migration.
 
-The app accepts only loopback hosts and refuses Vercel requests. `npm run dev` and `npm start` bind to `127.0.0.1`. Browser and CLI requests to this local server do not need a token. The CLI loads `.env.local` from the project root. Run npm benchmark scripts from this folder.
+The app accepts only loopback hosts by default. `npm run dev` and `npm start` bind to `127.0.0.1`; local browser and CLI requests need no login. The CLI loads `.env.local` from the project root. Run npm benchmark scripts from this folder.
+
+## Protected Vercel deployment
+
+In the Vercel project, set these environment variables for each deployment environment you use (Production and/or Preview): `SUPABASE_URL`, `BENCHMARK_TEST_PROJECT_REF`, `SUPABASE_SECRET_KEY`, `BENCHMARK_PUBLIC_ENABLED=true`, `BENCHMARK_ACCESS_USER`, and `BENCHMARK_ACCESS_PASSWORD`. Generate a random password of at least 32 characters with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. Use a dedicated test Supabase project. Keep the key and password server-only; never use `NEXT_PUBLIC_` for them. Redeploy after changing the variables.
+
+The app uses HTTP Basic authentication over Vercel HTTPS. Opening the site prompts for the admin username and password; the same browser login covers its API calls. The API checks credentials independently of the page middleware. This is a single-admin benchmark tool, not a multi-user account system. For additional protection, enable Vercel Deployment Protection. If `BENCHMARK_PUBLIC_ENABLED` is absent or false, Vercel remains blocked. If it is true but credentials are missing or too short, requests fail closed with 503. [Vercel environment variables](https://vercel.com/docs/environment-variables)
 
 ## Project structure
 
@@ -35,7 +41,7 @@ Every index adds write cost. Compare indexed and unindexed diagnostics with the 
 
 ## Security model
 
-All database access occurs in Node.js API handlers. Browser code receives only JSON results, never the service-role key. Task API writes force `benchmark_run_id` to null; benchmark operations require a UUID run tag and cleanup matches that tag. Only use a dedicated test project. The tool is intentionally local-only by default. Before public deployment, replace the local gate with real user authentication, authorization, rate limiting, and a scoped database role; the service-role key bypasses RLS.
+All database access occurs in Node.js API handlers. Browser code receives only JSON results, never the service-role key. Task API writes force `benchmark_run_id` to null; benchmark operations require a UUID run tag and cleanup matches that tag. Only use a dedicated test project. The tool is local-only by default and requires the configured admin credentials in protected remote mode. The service-role key bypasses RLS, so do not use a production database. For a broader public or multi-user service, replace Basic authentication with individual accounts, authorization, durable rate limiting, and a scoped database role.
 
 ## Limitations
 
