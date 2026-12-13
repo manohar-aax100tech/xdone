@@ -4,7 +4,7 @@ import { benchmarkInput } from '@/lib/validation';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 const rows=(runId:string,n:number)=>Array.from({length:n},(_,i)=>({title:`Benchmark ${runId.slice(0,8)} ${crypto.randomUUID()} ${i}`,priority:i%3===0?'high':i%3===1?'medium':'low',is_completed:i%2===0,benchmark_run_id:runId}));
-export async function POST(req:NextRequest){return route(req,async({db,measure})=>{
+export async function POST(req:NextRequest){return route<unknown>(req,async({db,measure})=>{
  const input=benchmarkInput.parse(await body(req,10000));
  if(input.action==='cleanup'){
   const r=await measure(()=>db.from('todos').delete().eq('benchmark_run_id',input.runId).select('id'));

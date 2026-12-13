@@ -23,7 +23,7 @@ function localOnly(req:NextRequest){
  const origin=req.headers.get('origin');
  if(origin && new URL(origin).host!==req.nextUrl.host)throw new HttpError(403,'ORIGIN','Cross-origin requests are disabled');
 }
-export type Context={db:SupabaseClient; measure:<T>(fn:()=>Promise<T>)=>Promise<T>};
+export type Context={db:SupabaseClient; measure:<T>(fn:()=>PromiseLike<T>)=>Promise<T>};
 export async function route<T>(req:NextRequest,fn:(ctx:Context)=>Promise<{data:T;status?:number}>,settings?:{limitBody?:number}){
  const start=performance.now();let supabaseMs=0;
  const finish=(data:T|null,error:Envelope<T>['error'],status:number)=>{
