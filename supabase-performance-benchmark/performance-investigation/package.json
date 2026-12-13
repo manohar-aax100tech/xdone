@@ -1,0 +1,43 @@
+{
+    "name": "supabase-performance-benchmark-todo-list",
+    "version": "1.0.0",
+    "private": true,
+    "scripts": {
+        "dev": "next dev -H 127.0.0.1",
+        "build": "next build",
+        "start": "next start -H 127.0.0.1",
+        "lint": "eslint .",
+        "typecheck": "tsc --noEmit",
+        "test": "vitest run",
+        "benchmark:read": "node scripts/benchmark.mjs read",
+        "benchmark:write": "node scripts/benchmark.mjs write",
+        "benchmark:ping": "node scripts/benchmark.mjs ping",
+        "benchmark:concurrency": "node scripts/benchmark.mjs concurrency",
+        "benchmark:sustained": "node scripts/benchmark.mjs sustained",
+        "benchmark:compare": "node scripts/benchmark.mjs compare",
+        "benchmark:all": "node scripts/benchmark.mjs all",
+        "benchmark:concurrent": "node scripts/benchmark.mjs concurrent",
+        "benchmark:seed": "node scripts/benchmark.mjs seed",
+        "benchmark:cleanup": "node scripts/benchmark.mjs cleanup"
+    },
+    "dependencies": {
+        "@supabase/supabase-js": "^2.57.0",
+        "next": "^15.5.0",
+        "react": "^19.1.0",
+        "react-dom": "^19.1.0",
+        "recharts": "^3.1.0",
+        "zod": "^4.0.0"
+    },
+    "devDependencies": {
+        "@eslint/eslintrc": "^3.3.0",
+        "@tailwindcss/postcss": "^4.1.0",
+        "@types/node": "^22.0.0",
+        "@types/react": "^19.0.0",
+        "@types/react-dom": "^19.0.0",
+        "eslint": "^9.0.0",
+        "eslint-config-next": "^15.5.0",
+        "tailwindcss": "^4.1.0",
+        "typescript": "^5.9.0",
+        "vitest": "^3.2.0"
+    }
+}

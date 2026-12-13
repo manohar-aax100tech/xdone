@@ -22,7 +22,7 @@ export async function POST(req:NextRequest){return route<unknown>(req,async({db,
   return {data:check(await measure(()=>base().eq('id',fixtureId).single()))};
  }
  const n=operation==='read_10'?10:operation==='read_100'?100:operation==='read_1000'?1000:0;
- if(n)return {data:check(await measure(()=>base().limit(n)))};
+ if(n){const data=check(await measure(()=>base().limit(n)));if(!data||data.length!==n)throw new HttpError(409,'INSUFFICIENT_FIXTURES',`Requested ${n} rows but only ${data?.length||0} were returned`);return {data};}
  if(operation==='filtered')return {data:check(await measure(()=>base().eq('priority','high').eq('is_completed',true).limit(100)))};
  if(operation==='sorted')return {data:check(await measure(()=>base().order('created_at',{ascending:false}).limit(100)))};
  if(operation==='search')return {data:check(await measure(()=>base().ilike('title','%Benchmark%').limit(100)))};

@@ -45,4 +45,4 @@ All database access occurs in Node.js API handlers. Browser code receives only J
 
 ## Limitations
 
-Supabase latency is SDK round-trip time, including network and Supabase API processing. PostgreSQL execution time is not returned by the normal REST endpoint; use the separate SQL diagnostics in the guide. The dashboard stores up to 20 run histories in browser local storage. Large datasets and 5,000-request runs should use the CLI. No sample measurements are bundled.
+Supabase latency is SDK round-trip time, including network and Supabase API processing. PostgreSQL execution time is not returned by the normal REST endpoint; use the separate SQL diagnostics in the guide. The dashboard stores up to 20 run histories in browser local storage. Large datasets and 5,000-request runs should use the CLI. The supplied baseline and small local probes are in `BENCHMARK_RESULTS_BEFORE.json` and `BENCHMARK_RESULTS_AFTER.json`; see `PERFORMANCE_COMPARISON_REPORT.md` before comparing them.

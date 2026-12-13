@@ -1,0 +1,11 @@
+{
+  "source": "user-supplied baseline; deployment, client, and database regions not independently verified",
+  "measuredAt": null,
+  "runs": [
+    {"name":"A single-record sequential read","dataset":100,"requests":10,"concurrency":1,"supabaseAvgMs":64.44,"handlerAvgMs":65.30,"backendAvgMs":0.85,"clientAvgMs":179.10,"throughputRps":5.58,"errorPct":0},
+    {"name":"B read_1000 with only 100 rows","dataset":100,"requests":100,"concurrency":5,"supabaseAvgMs":64.75,"handlerAvgMs":65.68,"clientAvgMs":254.40,"throughputRps":19.45,"errorPct":0,"actualRecordsReturnedAtMost":100,"validAs1000RowTest":false},
+    {"name":"C high-concurrency single-record read","dataset":100,"requests":100,"concurrency":100,"supabaseMinMs":52.24,"supabaseAvgMs":422.28,"supabaseMaxMs":577.59,"supabaseP95Ms":545.37,"handlerAvgMs":428.45,"backendAvgMs":6.17,"clientMinMs":128,"clientAvgMs":1110.02,"clientMaxMs":1337,"clientP95Ms":1266.05,"clientP99Ms":1336.01,"throughputRps":74.52,"success":100,"failed":0}
+  ],
+  "tokyoPostgresExecutionMs":0.049,
+  "tokyoPostgresNote":"Historical single-record execution time; not a Mumbai measurement"
+}

@@ -1,0 +1,60 @@
+﻿# Project structure
+
+Project-relative source paths are preserved below. Secret environment files, dependency/build output, and Git metadata are excluded.
+
+```text
+performance-investigation/
+  API_DOCUMENTATION.md
+  BENCHMARK_GUIDE.md
+  BENCHMARK_RESULTS_AFTER.json
+  BENCHMARK_RESULTS_BEFORE.json
+  BOTTLENECK_ANALYSIS.md
+  DATABASE_AUDIT.sql
+  DATABASE_OPTIMIZATION.sql
+  DATABASE_SCHEMA_STATUS.md
+  DIAGNOSTIC_PING_RESULTS.json
+  eslint.config.mjs
+  EXPORT_MANIFEST.md
+  LOAD_TESTING_GUIDE.md
+  next.config.ts
+  OPTIMIZATION_CHANGELOG.md
+  package.json
+  PERFORMANCE_AUDIT.md
+  PERFORMANCE_COMPARISON_REPORT.md
+  POSTGRES_DIAGNOSTICS_STATUS.md
+  PROJECT_STRUCTURE.md
+  README.md
+  SANITIZATION_REPORT.md
+  scripts/benchmark.mjs
+  src/app/api/benchmark/route.ts
+  src/app/api/diagnostics/connections/route.ts
+  src/app/api/diagnostics/database/route.ts
+  src/app/api/diagnostics/health/route.ts
+  src/app/api/diagnostics/ping/route.ts
+  src/app/api/diagnostics/runtime/route.ts
+  src/app/api/diagnostics/supabase/route.ts
+  src/app/api/health/route.ts
+  src/app/api/todos/[id]/route.ts
+  src/app/api/todos/bulk/route.ts
+  src/app/api/todos/count/route.ts
+  src/app/api/todos/route.ts
+  src/app/api/todos/search/route.ts
+  src/app/benchmark/page.tsx
+  src/app/globals.css
+  src/app/layout.tsx
+  src/app/page.tsx
+  src/lib/access.test.ts
+  src/lib/access.ts
+  src/lib/client.ts
+  src/lib/metrics.test.ts
+  src/lib/metrics.ts
+  src/lib/server.ts
+  src/lib/types.ts
+  src/lib/validation.test.ts
+  src/lib/validation.ts
+  src/middleware.ts
+  supabase/migrations/20261213000000_todos.sql
+  supabase/migrations/20261213000001_grant_todos_service_role.sql
+  tsconfig.json
+  VERCEL_CONFIGURATION.md
+```

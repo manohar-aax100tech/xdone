@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { NextRequest, NextResponse } from 'next/server';
 import { ZodError } from 'zod';
@@ -5,6 +6,8 @@ import type { Envelope, Timing } from './types';
 import { accessProblem } from './access';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+const instanceId=randomUUID();
+let invocationCount=0;
 export class HttpError extends Error { constructor(public status:number,public code:string,message:string,public headers?:Record<string,string>){super(message)} }
 export function database(requestSignal?:AbortSignal):SupabaseClient {
  const url=process.env.SUPABASE_URL, key=process.env.SUPABASE_SECRET_KEY||process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -20,18 +23,25 @@ export function database(requestSignal?:AbortSignal):SupabaseClient {
 }
 function authorize(req:NextRequest){const problem=accessProblem(req.nextUrl.hostname,req.nextUrl.host,req.headers,Boolean(process.env.VERCEL),{enabled:process.env.BENCHMARK_PUBLIC_ENABLED,user:process.env.BENCHMARK_ACCESS_USER,password:process.env.BENCHMARK_ACCESS_PASSWORD});if(problem)throw new HttpError(problem.status,problem.code,problem.message,problem.challenge?{'WWW-Authenticate':'Basic realm="Supabase Benchmark", charset="UTF-8"'}:undefined)}
 export type Context={db:SupabaseClient; measure:<T>(fn:()=>PromiseLike<T>)=>Promise<T>};
-export async function route<T>(req:NextRequest,fn:(ctx:Context)=>Promise<{data:T;status?:number}>,settings?:{limitBody?:number}){
- const start=performance.now();let supabaseMs=0;
+export type DiagnosticContext={db:()=>SupabaseClient;measure:<T>(fn:()=>PromiseLike<T>)=>Promise<T>};
+export function safeRuntime(){return {vercelRegion:process.env.VERCEL_REGION||null,databaseRegion:process.env.SUPABASE_REGION||null,instanceId,runtime:'nodejs' as const}}
+export async function diagnosticRoute<T>(req:NextRequest,fn:(ctx:DiagnosticContext)=>Promise<{data:T;status?:number}>){return execute(req,fn)}
+export async function route<T>(req:NextRequest,fn:(ctx:Context)=>Promise<{data:T;status?:number}>,settings?:{limitBody?:number}){return execute(req,async({db,measure})=>fn({db:db(),measure}),settings)}
+async function execute<T>(req:NextRequest,fn:(ctx:DiagnosticContext)=>Promise<{data:T;status?:number}>,settings?:{limitBody?:number}){
+ const start=performance.now(),requestId=randomUUID(),cold=invocationCount++===0;
+ let supabaseMs=0,authMs=0,clientInitMs=0,queryCount=0,dbClient:SupabaseClient|undefined;
  const finish=(data:T|null,error:Envelope<T>['error'],status:number,extraHeaders?:Record<string,string>)=>{
   const handlerMs=performance.now()-start;
-  const timing:Timing={supabaseMs,backendMs:Math.max(0,handlerMs-supabaseMs),handlerMs,postgresMs:null};
-  return NextResponse.json<Envelope<T>>({data,error,timing},{status,headers:{'Cache-Control':'no-store, max-age=0','Server-Timing':`supabase;dur=${supabaseMs.toFixed(2)}, backend;dur=${timing.backendMs.toFixed(2)}, handler;dur=${handlerMs.toFixed(2)}`,...extraHeaders}});
+  const timing:Timing={supabaseMs,backendMs:Math.max(0,handlerMs-supabaseMs),handlerMs,postgresMs:null,authMs,clientInitMs,serializationMs:null};
+  const meta={requestId,...safeRuntime(),cold,queryCount,recordsReturned:Array.isArray(data)?data.length:data&&typeof data==='object'&&'todos' in data&&Array.isArray(data.todos)?data.todos.length:data===null?0:1,status,retryCount:null};
+  const serializeStart=performance.now();const json=JSON.stringify({data,error,timing,meta});const serializationMs=performance.now()-serializeStart;
+  return new NextResponse(json,{status,headers:{'Cache-Control':'no-store, max-age=0','Content-Type':'application/json; charset=utf-8','X-Request-Id':requestId,'X-Response-Bytes':String(Buffer.byteLength(json)),'Server-Timing':`auth;dur=${authMs.toFixed(2)}, client_init;dur=${clientInitMs.toFixed(2)}, supabase;dur=${supabaseMs.toFixed(2)}, handler;dur=${handlerMs.toFixed(2)}, serialize;dur=${serializationMs.toFixed(2)}`,...extraHeaders}});
  };
  try{
-  authorize(req);
+  const authStart=performance.now();try{authorize(req)}finally{authMs=performance.now()-authStart}
   if(settings?.limitBody && Number(req.headers.get('content-length')||0)>settings.limitBody)throw new HttpError(413,'BODY_TOO_LARGE','Request body too large');
-  const db=database(req.signal);
-  const result=await fn({db,measure:async f=>{const s=performance.now();try{return await f()}finally{supabaseMs+=performance.now()-s}}});
+  const db=()=>{if(!dbClient){const initStart=performance.now();try{dbClient=database(req.signal)}finally{clientInitMs+=performance.now()-initStart}}return dbClient};
+  const result=await fn({db,measure:async f=>{queryCount++;const s=performance.now();try{return await f()}finally{supabaseMs+=performance.now()-s}}});
   return finish(result.data,null,result.status||200);
  }catch(e){
   if(e instanceof ZodError)return finish(null,{code:'VALIDATION',message:e.issues.map(i=>`${i.path.join('.')}: ${i.message}`).join('; ')},400);
